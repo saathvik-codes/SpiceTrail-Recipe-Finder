@@ -9,15 +9,19 @@ export default function HomePage() {
   const [meals, setMeals] = useState<MealSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSearch(e: FormEvent) {
     e.preventDefault();
     if (!query.trim()) return;
     setLoading(true);
+    setError(null);
     try {
       const results = await searchMeals(query.trim());
       setMeals(results);
       setSearched(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not search recipes");
     } finally {
       setLoading(false);
     }
@@ -45,6 +49,7 @@ export default function HomePage() {
       </div>
 
       {loading && <p className="text-neutral-500">Searching…</p>}
+      {error && <p role="alert" className="text-red-600">{error}</p>}
 
       {!loading && searched && meals.length === 0 && (
         <p className="text-neutral-500">No recipes found for &ldquo;{query}&rdquo;.</p>

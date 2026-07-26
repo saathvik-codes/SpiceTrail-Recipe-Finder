@@ -7,7 +7,6 @@ export interface AuthUser {
 }
 
 export interface AuthResponse {
-  token: string;
   user: AuthUser;
 }
 
@@ -21,6 +20,7 @@ export interface FavoriteRecord {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...options.headers,
@@ -53,23 +53,27 @@ export function login(email: string, password: string) {
   });
 }
 
-export function listFavorites(token: string) {
-  return request<FavoriteRecord[]>("/favorites", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+export function getCurrentUser() {
+  return request<AuthResponse>("/auth/me");
 }
 
-export function addFavorite(token: string, meal: { mealId: string; mealName: string; mealThumb: string }) {
+export function logout() {
+  return request<void>("/auth/logout", { method: "POST" });
+}
+
+export function listFavorites() {
+  return request<FavoriteRecord[]>("/favorites");
+}
+
+export function addFavorite(meal: { mealId: string; mealName: string; mealThumb: string }) {
   return request<FavoriteRecord>("/favorites", {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify(meal),
   });
 }
 
-export function removeFavorite(token: string, mealId: string) {
+export function removeFavorite(mealId: string) {
   return request<void>(`/favorites/${mealId}`, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
   });
 }

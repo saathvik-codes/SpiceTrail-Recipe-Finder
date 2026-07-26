@@ -19,8 +19,8 @@ export default function RegisterPage() {
     setError(null);
     setLoading(true);
     try {
-      const { token, user } = await register(name, email, password);
-      setSession(token, user);
+      const { user } = await register(name, email, password);
+      setSession(user);
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");

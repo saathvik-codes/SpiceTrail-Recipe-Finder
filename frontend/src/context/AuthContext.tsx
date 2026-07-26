@@ -1,46 +1,39 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { AuthUser } from "@/lib/api";
+import { AuthUser, getCurrentUser, logout as logoutRequest } from "@/lib/api";
 
 interface AuthState {
-  token: string | null;
   user: AuthUser | null;
-  setSession: (token: string, user: AuthUser) => void;
-  logout: () => void;
+  loading: boolean;
+  setSession: (user: AuthUser) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem("spicetrail_token");
-    const storedUser = localStorage.getItem("spicetrail_user");
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
-    }
+    getCurrentUser()
+      .then(({ user: sessionUser }) => setUser(sessionUser))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
   }, []);
 
-  function setSession(newToken: string, newUser: AuthUser) {
-    localStorage.setItem("spicetrail_token", newToken);
-    localStorage.setItem("spicetrail_user", JSON.stringify(newUser));
-    setToken(newToken);
+  function setSession(newUser: AuthUser) {
     setUser(newUser);
   }
 
-  function logout() {
-    localStorage.removeItem("spicetrail_token");
-    localStorage.removeItem("spicetrail_user");
-    setToken(null);
+  async function logout() {
+    await logoutRequest().catch(() => undefined);
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ token, user, setSession, logout }}>
+    <AuthContext.Provider value={{ user, loading, setSession, logout }}>
       {children}
     </AuthContext.Provider>
   );

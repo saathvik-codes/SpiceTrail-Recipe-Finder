@@ -1,49 +1,100 @@
-# SpiceTrail — Recipe Finder
+# SpiceTrail — Production-Ready Recipe Finder
 
-Full-stack recipe search app. Search recipes via TheMealDB, view full
-ingredients/instructions, and save favorites to your account.
+SpiceTrail is a full-stack recipe application for searching TheMealDB, viewing
+ingredient and preparation details, and saving user-specific favorites.
 
-## Stack
+## Verified stack
 
-- **Frontend**: Next.js 14 (App Router) + TypeScript + Tailwind CSS
-- **Backend**: Node.js + Express + TypeScript + MongoDB (Mongoose)
-- **Auth**: JWT, bcrypt password hashing
-- **Recipe data**: [TheMealDB](https://www.themealdb.com/api.php) public API
+- **Frontend:** Next.js 16 App Router, React 19, TypeScript, Tailwind CSS
+- **Backend:** Node.js, Express, TypeScript, Zod
+- **Data:** MongoDB with Mongoose; TheMealDB public API
+- **Authentication:** bcrypt password hashing and signed JWT sessions in
+  `HttpOnly` cookies
+- **Delivery:** Multi-stage Docker images and Docker Compose
 
-## Structure
+## Implemented features
 
+- Recipe search, detail pages, ingredient extraction, and responsive cards
+- Registration, login, session restoration, and logout
+- User-scoped favorite creation, listing, duplicate prevention, and deletion
+- Saved-state synchronization on recipe detail pages
+- Input validation, bounded request bodies, security headers, CORS allowlist,
+  authentication rate limiting, centralized errors, and graceful shutdown
+- Health endpoint at `GET /health`
+- API integration tests using Supertest and an isolated in-memory MongoDB
+
+## Local development
+
+Copy the example environment files:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.local.example frontend/.env.local
 ```
-spicetrail/
-  backend/   Express API — auth + favorites, MongoDB-backed
-  frontend/  Next.js app — search, recipe detail, favorites
+
+Set a random `JWT_SECRET` of at least 32 characters, ensure MongoDB is running,
+then start each service:
+
+```powershell
+cd backend
+npm ci
+npm run dev
 ```
 
-## Run locally
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+The web app runs on `http://localhost:3000` and the API on
+`http://localhost:4000`.
+
+## Verification
+
+```powershell
+cd backend
+npm test
+npm run build
+npm audit --omit=dev
+
+cd ../frontend
+npm run build
+npm audit --omit=dev
+```
+
+The test suite covers health/security headers, validation, normalized
+registration, `HttpOnly` sessions, authorization, favorite lifecycle,
+duplicate prevention, and unsafe URL rejection.
+
+## Production deployment
+
+Deploy `frontend/` and `backend/` as separate services or use
+`docker-compose.yml`. Required production variables:
 
 ### Backend
 
-```
-cd backend
-cp .env.example .env   # set MONGODB_URI / JWT_SECRET
-npm install
-npm run dev             # http://localhost:4000
-```
+- `NODE_ENV=production`
+- `MONGODB_URI`
+- `JWT_SECRET` (32+ random characters)
+- `CORS_ORIGIN` (comma-separated exact frontend origins)
 
 ### Frontend
 
-```
-cd frontend
-cp .env.local.example .env.local
-npm install
-npm run dev              # http://localhost:3000
-```
+- `NEXT_PUBLIC_API_URL=https://<api-domain>/api/v1`
+
+The backend session cookie uses `Secure`, `HttpOnly`, and `SameSite=None` in
+production so the frontend and API may run on different HTTPS domains.
 
 ## API
 
-| Method | Path | Auth | Description |
+| Method | Path | Authentication | Description |
 |---|---|---|---|
-| POST | /api/v1/auth/register | – | Create account |
-| POST | /api/v1/auth/login | – | Log in |
-| GET | /api/v1/favorites | JWT | List saved recipes |
-| POST | /api/v1/favorites | JWT | Save a recipe |
-| DELETE | /api/v1/favorites/:mealId | JWT | Remove a saved recipe |
+| GET | `/health` | No | Service health |
+| POST | `/api/v1/auth/register` | No | Create account and session |
+| POST | `/api/v1/auth/login` | No | Start session |
+| GET | `/api/v1/auth/me` | Cookie | Restore session |
+| POST | `/api/v1/auth/logout` | No | Clear session |
+| GET | `/api/v1/favorites` | Cookie | List current user's favorites |
+| POST | `/api/v1/favorites` | Cookie | Save recipe |
+| DELETE | `/api/v1/favorites/:mealId` | Cookie | Remove recipe |

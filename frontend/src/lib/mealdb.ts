@@ -15,13 +15,19 @@ export interface MealDetail extends MealSummary {
 const MEALDB_BASE = "https://www.themealdb.com/api/json/v1/1";
 
 export async function searchMeals(query: string): Promise<MealSummary[]> {
-  const res = await fetch(`${MEALDB_BASE}/search.php?s=${encodeURIComponent(query)}`);
+  const res = await fetch(`${MEALDB_BASE}/search.php?s=${encodeURIComponent(query)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error("Recipe service is temporarily unavailable");
   const data = await res.json();
   return data.meals ?? [];
 }
 
 export async function getMealById(id: string): Promise<MealDetail | null> {
-  const res = await fetch(`${MEALDB_BASE}/lookup.php?i=${encodeURIComponent(id)}`);
+  const res = await fetch(`${MEALDB_BASE}/lookup.php?i=${encodeURIComponent(id)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error("Recipe service is temporarily unavailable");
   const data = await res.json();
   return data.meals?.[0] ?? null;
 }

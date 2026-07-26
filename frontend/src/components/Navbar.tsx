@@ -22,7 +22,7 @@ export function Navbar() {
                 Favorites
               </Link>
               <span className="text-neutral-500">{user.name}</span>
-              <button onClick={logout} className="rounded bg-neutral-100 px-3 py-1 hover:bg-neutral-200">
+              <button onClick={() => void logout()} className="rounded bg-neutral-100 px-3 py-1 hover:bg-neutral-200">
                 Logout
               </button>
             </>

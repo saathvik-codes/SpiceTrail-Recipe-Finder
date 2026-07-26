@@ -4,39 +4,54 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { extractIngredients, getMealById, MealDetail } from "@/lib/mealdb";
-import { addFavorite, removeFavorite } from "@/lib/api";
+import { addFavorite, listFavorites, removeFavorite } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 export default function RecipeDetailPage() {
   const params = useParams<{ id: string }>();
-  const { token } = useAuth();
+  const { user } = useAuth();
   const [meal, setMeal] = useState<MealDetail | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getMealById(params.id).then(setMeal);
+    getMealById(params.id).then(setMeal).catch(() => setError("Could not load this recipe."));
   }, [params.id]);
 
+  useEffect(() => {
+    if (!user) {
+      setSaved(false);
+      return;
+    }
+    listFavorites()
+      .then((favorites) => setSaved(favorites.some((favorite) => favorite.mealId === params.id)))
+      .catch(() => setError("Could not check your saved recipes."));
+  }, [user, params.id]);
+
+  if (error && !meal) return <p role="alert" className="text-red-600">{error}</p>;
   if (!meal) {
     return <p className="text-neutral-500">Loading recipe…</p>;
   }
 
   async function toggleFavorite() {
-    if (!token || !meal) return;
+    if (!user || !meal) return;
     setBusy(true);
+    setError(null);
     try {
       if (saved) {
-        await removeFavorite(token, meal.idMeal);
+        await removeFavorite(meal.idMeal);
         setSaved(false);
       } else {
-        await addFavorite(token, {
+        await addFavorite({
           mealId: meal.idMeal,
           mealName: meal.strMeal,
           mealThumb: meal.strMealThumb,
         });
         setSaved(true);
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update favorites");
     } finally {
       setBusy(false);
     }
@@ -54,8 +69,9 @@ export default function RecipeDetailPage() {
         <p className="mt-1 text-sm text-neutral-500">
           {meal.strCategory} · {meal.strArea}
         </p>
+        {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
 
-        {token && (
+        {user && (
           <button
             onClick={toggleFavorite}
             disabled={busy}

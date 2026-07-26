@@ -10,9 +10,9 @@ export interface FavoriteDocument extends Document {
 
 const favoriteSchema = new Schema<FavoriteDocument>({
   user: { type: Schema.Types.ObjectId, ref: "User", required: true },
-  mealId: { type: String, required: true },
-  mealName: { type: String, required: true },
-  mealThumb: { type: String, required: true },
+  mealId: { type: String, required: true, trim: true, maxlength: 32 },
+  mealName: { type: String, required: true, trim: true, maxlength: 160 },
+  mealThumb: { type: String, required: true, maxlength: 500 },
   createdAt: { type: Date, default: Date.now },
 });
 

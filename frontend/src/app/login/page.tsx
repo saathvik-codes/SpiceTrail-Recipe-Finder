@@ -18,8 +18,8 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const { token, user } = await login(email, password);
-      setSession(token, user);
+      const { user } = await login(email, password);
+      setSession(user);
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");

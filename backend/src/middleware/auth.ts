@@ -7,13 +7,14 @@ export interface AuthRequest extends Request {
 
 export function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Missing or invalid Authorization header" });
-  }
-
-  const token = header.substring(7);
+  const bearer = header?.startsWith("Bearer ") ? header.substring(7) : undefined;
+  const token = req.cookies?.spicetrail_session ?? bearer;
+  if (!token) return res.status(401).json({ message: "Authentication required" });
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET as string) as { sub: string };
+    const payload = jwt.verify(token, process.env.JWT_SECRET as string, {
+      issuer: "spicetrail-api",
+      audience: "spicetrail-web",
+    }) as { sub: string };
     req.userId = payload.sub;
     next();
   } catch {

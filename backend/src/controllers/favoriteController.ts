@@ -8,10 +8,7 @@ export async function listFavorites(req: AuthRequest, res: Response) {
 }
 
 export async function addFavorite(req: AuthRequest, res: Response) {
-  const { mealId, mealName, mealThumb } = req.body ?? {};
-  if (!mealId || !mealName || !mealThumb) {
-    return res.status(400).json({ message: "mealId, mealName and mealThumb are required" });
-  }
+  const { mealId, mealName, mealThumb } = req.body;
 
   try {
     const favorite = await Favorite.create({ user: req.userId, mealId, mealName, mealThumb });
@@ -26,6 +23,9 @@ export async function addFavorite(req: AuthRequest, res: Response) {
 
 export async function removeFavorite(req: AuthRequest, res: Response) {
   const { mealId } = req.params;
-  await Favorite.deleteOne({ user: req.userId, mealId });
+  const result = await Favorite.deleteOne({ user: req.userId, mealId });
+  if (result.deletedCount === 0) {
+    return res.status(404).json({ message: "Favorite not found" });
+  }
   return res.status(204).send();
 }
