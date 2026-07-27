@@ -64,6 +64,33 @@ html[data-theme="dark"] .ring-stone-200 {
   --tw-ring-color: #403d37 !important;
 }
 
+html[data-theme="dark"] .auth-shell {
+  color: #26221d;
+}
+
+html[data-theme="dark"] .auth-shell .text-ink,
+html[data-theme="dark"] .auth-shell .text-stone-700,
+html[data-theme="dark"] .auth-shell .text-stone-600,
+html[data-theme="dark"] .auth-shell .text-stone-500,
+html[data-theme="dark"] .auth-shell .text-stone-400 {
+  color: #26221d !important;
+}
+
+html[data-theme="dark"] .auth-shell .auth-input {
+  background: #ffffff !important;
+  color: #26221d !important;
+  border-color: #d6d3d1 !important;
+}
+
+html[data-theme="dark"] .auth-shell .auth-input::placeholder {
+  color: #9ca3af !important;
+}
+
+html[data-theme="dark"] .auth-shell .bg-ink,
+html[data-theme="dark"] .auth-shell .hover\:bg-paprika-700:hover {
+  color: #ffffff !important;
+}
+
 html[data-reduce-motion="true"] *,
 html[data-reduce-motion="true"] *::before,
 html[data-reduce-motion="true"] *::after {

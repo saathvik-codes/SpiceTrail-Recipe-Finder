@@ -10,13 +10,9 @@ export function verifyRequestOrigin(req: Request, res: Response, next: NextFunct
     .map((value) => value.trim())
     .filter(Boolean);
   const origin = req.get("origin");
-  const fetchSite = req.get("sec-fetch-site");
 
   if (origin && !allowedOrigins.includes(origin)) {
     return res.status(403).json({ message: "Request origin is not allowed" });
-  }
-  if (fetchSite === "cross-site") {
-    return res.status(403).json({ message: "Cross-site request rejected" });
   }
   if (process.env.NODE_ENV === "production" && !origin) {
     return res.status(403).json({ message: "Request origin is required" });
