@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "verify:filters": "node --experimental-strip-types scripts/verify-filters.ts"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "^13.3.0",
     "next": "^16.2.12",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

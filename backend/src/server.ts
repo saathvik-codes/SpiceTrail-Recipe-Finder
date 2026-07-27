@@ -3,13 +3,13 @@ import { createApp } from "./app";
 import { connectDb } from "./config/db";
 
 const PORT = Number(process.env.PORT ?? 4000);
-const MONGODB_URI = process.env.MONGODB_URI;
+const DATABASE_URL = process.env.DATABASE_URL;
 
 async function main() {
-  if (!MONGODB_URI || !process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-    throw new Error("MONGODB_URI and a JWT_SECRET of at least 32 characters are required");
+  if (!DATABASE_URL || !process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+    throw new Error("DATABASE_URL and a JWT_SECRET of at least 32 characters are required");
   }
-  await connectDb(MONGODB_URI);
+  await connectDb(DATABASE_URL);
   const app = createApp();
   const server = app.listen(PORT, () => console.log(`SpiceTrail API listening on port ${PORT}`));
 

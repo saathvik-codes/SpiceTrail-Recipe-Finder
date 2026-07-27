@@ -1,29 +1,22 @@
-import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app";
-import { connectDb } from "./config/db";
+import { connectDb, disconnectDb, resetDbForTests } from "./config/db";
 
-let mongo: MongoMemoryServer;
 const app = createApp();
 
 beforeAll(async () => {
   process.env.NODE_ENV = "test";
   process.env.JWT_SECRET = "test-secret-that-is-at-least-thirty-two-characters";
-  mongo = await MongoMemoryServer.create();
-  await connectDb(mongo.getUri());
+  await connectDb("postgresql://test:test@localhost/test");
 });
 
 beforeEach(async () => {
-  await Promise.all(
-    Object.values(mongoose.connection.collections).map((collection) => collection.deleteMany({})),
-  );
+  await resetDbForTests();
 });
 
 afterAll(async () => {
-  await mongoose.disconnect();
-  await mongo.stop();
+  await disconnectDb();
 });
 
 async function registerAgent() {
@@ -68,6 +61,21 @@ describe("SpiceTrail API", () => {
     }).expect(201);
 
     await agent.get("/api/v1/auth/me").expect(200);
+    const profile = await agent.patch("/api/v1/auth/profile").send({ name: "Updated Builder" }).expect(200);
+    expect(profile.body.user.name).toBe("Updated Builder");
+    await agent.put("/api/v1/auth/password").send({
+      currentPassword: "correct-horse-battery-staple",
+      newPassword: "even-better-correct-horse-battery-staple",
+    }).expect(204);
+    await agent.post("/api/v1/auth/login").send({
+      email: "builder@example.com",
+      password: "even-better-correct-horse-battery-staple",
+    }).expect(200);
+    const registrationOptions = await agent.post("/api/v1/auth/passkeys/register/options").expect(200);
+    expect(registrationOptions.body.challengeId).toBeTypeOf("string");
+    expect(registrationOptions.body.options.rp.id).toBe("localhost");
+    const loginOptions = await request(app).post("/api/v1/auth/passkeys/login/options").expect(200);
+    expect(loginOptions.body.options.userVerification).toBe("required");
     await agent.post("/api/v1/favorites").send({
       mealId: "52772",
       mealName: "Teriyaki Chicken",
@@ -107,5 +115,47 @@ describe("SpiceTrail API", () => {
       .send("{not-json")
       .expect(400);
     expect(response.body).toEqual({ message: "Invalid request" });
+  });
+
+  it("rejects cross-site state changes and prevents auth caching", async () => {
+    const loginResponse = await request(app).post("/api/v1/auth/login").send({
+      email: "missing@example.com",
+      password: "correct-horse-battery-staple",
+    }).expect(401);
+    expect(loginResponse.headers["cache-control"]).toBe("no-store");
+
+    process.env.NODE_ENV = "development";
+    await request(app)
+      .post("/api/v1/auth/login")
+      .set("Origin", "https://attacker.example")
+      .send({ email: "missing@example.com", password: "correct-horse-battery-staple" })
+      .expect(403);
+    process.env.NODE_ENV = "test";
+  });
+
+  it("supports a user-scoped weekly meal plan with slot replacement", async () => {
+    const agent = request.agent(app);
+    await agent.post("/api/v1/auth/register").send({
+      name: "Meal Planner",
+      email: "planner@example.com",
+      password: "correct-horse-battery-staple",
+    }).expect(201);
+
+    const meal = {
+      date: "2026-07-27",
+      slot: "dinner",
+      mealId: "52772",
+      mealName: "Teriyaki Chicken",
+      mealThumb: "https://www.themealdb.com/images/media/meals/wvpsxx1468256321.jpg",
+    };
+    await agent.put("/api/v1/meal-plan").send(meal).expect(200);
+    await agent.put("/api/v1/meal-plan").send({ ...meal, mealId: "52844", mealName: "Lasagne" }).expect(200);
+
+    const plan = await agent.get("/api/v1/meal-plan?from=2026-07-27&to=2026-08-02").expect(200);
+    expect(plan.body).toHaveLength(1);
+    expect(plan.body[0].mealName).toBe("Lasagne");
+
+    await agent.delete("/api/v1/meal-plan/2026-07-27/dinner").expect(204);
+    await request(app).get("/api/v1/meal-plan?from=2026-07-27&to=2026-08-02").expect(401);
   });
 });

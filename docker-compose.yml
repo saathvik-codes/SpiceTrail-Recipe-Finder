@@ -1,9 +1,18 @@
 services:
-  mongo:
-    image: mongo:7
+  postgres:
+    image: postgres:17-alpine
     restart: unless-stopped
+    environment:
+      POSTGRES_DB: spicetrail
+      POSTGRES_USER: spicetrail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
-      - mongo-data:/data/db
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spicetrail -d spicetrail"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   api:
     build: ./backend
@@ -11,11 +20,14 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      MONGODB_URI: mongodb://mongo:27017/spicetrail
+      DATABASE_URL: postgresql://spicetrail:${POSTGRES_PASSWORD}@postgres:5432/spicetrail
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
+      WEBAUTHN_ORIGIN: ${WEBAUTHN_ORIGIN:-http://localhost:3000}
     depends_on:
-      - mongo
+      postgres:
+        condition: service_healthy
     ports:
       - "4000:4000"
 
@@ -33,4 +45,4 @@ services:
       - "3000:3000"
 
 volumes:
-  mongo-data:
+  postgres-data:
