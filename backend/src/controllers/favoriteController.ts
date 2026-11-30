@@ -23,7 +23,7 @@ export async function addFavorite(req: AuthRequest, res: Response) {
     );
     return res.status(201).json(result.rows[0]);
   } catch (err: any) {
-    if (err?.code === "23505" || /unique/i.test(err?.message ?? "")) {
+    if (err?.code === "23505" || err?.code === "ER_DUP_ENTRY" || /unique|duplicate/i.test(err?.message ?? "")) {
       return res.status(409).json({ message: "Recipe already in favorites" });
     }
     throw err;

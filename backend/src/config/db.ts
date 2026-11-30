@@ -1,7 +1,8 @@
 import { Pool, QueryResult, QueryResultRow } from "pg";
+import { connectMysql } from "./mysql";
 
 interface DatabaseClient {
-  query<R extends QueryResultRow = any>(text: string, values?: any[]): Promise<QueryResult<R>>;
+  query<R extends QueryResultRow = any>(text: string, values?: any[]): Promise<QueryResult<R> | { rows: R[]; rowCount: number }>;
   end(): Promise<void>;
 }
 
@@ -72,7 +73,14 @@ const schema = `
   CREATE INDEX IF NOT EXISTS meal_plans_user_date_idx ON meal_plans(user_id, plan_date);
 `;
 
-export async function connectDb(uri: string): Promise<void> {
+export async function connectDb(uri?: string): Promise<void> {
+  if (database) return;
+  if (process.env.NODE_ENV !== "test" && process.env.TIDB_HOST) {
+    database = (await connectMysql()) as unknown as DatabaseClient;
+    console.log("Connected to TiDB");
+    return;
+  }
+  if (!uri) throw new Error("Set TIDB_HOST (TiDB) or DATABASE_URL (PostgreSQL)");
   if (process.env.NODE_ENV === "test") {
     const { newDb } = await import("pg-mem");
     const memory = newDb();
@@ -86,7 +94,7 @@ export async function connectDb(uri: string): Promise<void> {
       connectionTimeoutMillis: 10_000,
     });
   }
-  await database.query(schema);
+  await database!.query(schema);
   console.log("Connected to PostgreSQL");
 }
 
